@@ -83,13 +83,13 @@ def find_treefile(dirpath):
     return None
 
 
-def extract_support_values(treefile):
+def extract_support_values(treefile, scale=1.0):
     """Parse a Newick tree and return a list of internal-node support values."""
     with open(treefile) as f:
         content = f.read()
     # Support values appear as )VALUE: in Newick format
-    values = re.findall(r"\)(\d+(?:\.\d+)?)", content)
-    return [float(v) for v in values]
+    values = re.findall(r"\)(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)", content)
+    return [float(v) * scale for v in values]
 
 
 def mean(lst):
@@ -115,6 +115,8 @@ def main():
                         help="Write a convergence plot to a PNG file")
     parser.add_argument("--threshold", type=float, default=1.0,
                         help="Support difference threshold for counting 'unstable' nodes (default: 1.0)")
+    parser.add_argument("--scale", type=float, default=1.0,
+                        help="Multiply parsed support values by this, e.g. 100 for 0-1 scores (default: 1.0)")
     args = parser.parse_args()
 
     results_dir = os.path.abspath(args.results_dir)
@@ -137,7 +139,7 @@ def main():
         if treefile is None:
             print(f"  [skip] {entry}/ — no treefile found", file=sys.stderr)
             continue
-        values = extract_support_values(treefile)
+        values = extract_support_values(treefile, args.scale)
         if not values:
             print(f"  [skip] {entry}/ — no support values parsed", file=sys.stderr)
             continue

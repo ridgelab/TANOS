@@ -96,11 +96,12 @@ Use `-profile slurm` or `-profile aws` for the configured execution profiles. Th
 2. Infer a main tree using the selected model.
 3. Create one FASTA alignment per removed taxon.
 4. Infer the requested number of IQ-TREE jackknife trees for each alignment.
-5. Combine the jackknife tree files and run IQ-TREE's `-sup` support calculation on the main tree.
+5. Score the main tree's taxa resiliency with the Python `tanos` scorer (`src/tanos`) using all replicates.
+6. Re-score the main tree with TANOS using replicates 1..k for every k up to `--replicates`, and compare the scores across k to check convergence.
 
-Outputs are published beneath the selected output directory in `modelTest/`, `mainTree/`, `jackknife/aln/`, taxon-specific directories, and `jackknifeSupport/`. Nextflow also retains its usual run metadata in its work directory and `.nextflow` files.
+Outputs are published beneath the selected output directory in `modelTest/`, `mainTree/`, `jackknife/aln/`, `jackknife/trees/`, `tanos/`, and `tanosConvergence/`. Nextflow also retains its usual run metadata in its work directory and `.nextflow` files.
 
-The alignment preparation script reads sequential PHYLIP input and checks that the declared taxon count, sequence lengths, and unique taxon names are consistent. The Nextflow jackknife-support stage uses IQ-TREE's support calculation; it does not invoke the Python `tanos` command or retain the mapping between each replicate tree and its removed taxon. To calculate TANOS resiliency from a generated tree set, arrange replicate trees by removed taxon (or create the required two-column file-of-filenames) and run the Python scorer separately.
+The alignment preparation script reads sequential PHYLIP input and checks that the declared taxon count, sequence lengths, and unique taxon names are consistent. The TANOS stage splits each `<taxon>.reps<start>-<end>.trees` file into one tree per file, builds the two-column file-of-filenames from those names, and runs the Python scorer from `src/tanos`, publishing `tanos.nwk`, `tanos.json`, and `tanos_pretty.json` to `tanos/`. The convergence stage writes one tree per replicate count to `tanosConvergence/tanos_by_replicates/<k>_replicates.nwk`, with each scored node's resiliency as its internal label (the root and nodes without grandchildren, which TANOS does not score, are unlabelled). It then runs `analyze_jackknife_convergence.py` on those trees, with scores scaled to percent, to produce `tanos_convergence.csv`, `tanos_convergence.png`, and a printed summary. The scorer can also be run separately on any tree set arranged by removed taxon.
 
 **Output Formats:**
 - **Newick**: the main tree with each node's `taxa-resiliency` metadata in comments by default, or scores substituted for branch lengths or internal labels.

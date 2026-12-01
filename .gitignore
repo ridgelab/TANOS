@@ -6,3 +6,4 @@ obj
 cluster_upload.sh
 .DS_Store
 .obsidian/
+scripts/

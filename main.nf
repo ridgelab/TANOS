@@ -2,8 +2,8 @@ include { MODEL_TEST } from './processes/01-iqtreeModelTest.nf'
 include { MAIN_TREE } from './processes/02-iqtreeTree.nf'
 include { JACKKNIFE_ALIGNMENT } from './processes/03-jackknifeAlignment.nf'
 include { IQTREE_JACKKNIFE } from './processes/04-iqtreeJackknife.nf'
-include { JACKKNIFE_SUPPORT } from './processes/05-jackknifeSupport.nf'
-include { JACKKNIFE_CONVERGENCE } from './processes/06-jackknifeConvergence.nf'
+include { TANOS_SCORE } from './processes/05-tanosScore.nf'
+include { TANOS_CONVERGENCE } from './processes/06-tanosConvergence.nf'
 
 /*
 * Pipeline parameters
@@ -13,6 +13,9 @@ workflow {
 
     if (params.replicates < 1) {
         error "params.replicates must be at least 1"
+    }
+    if (params.reps_per_task < 1) {
+        error "params.reps_per_task must be at least 1"
     }
 
     tree_file = file(params.input_alignment, checkIfExists: true)
@@ -28,38 +31,34 @@ workflow {
     MAIN_TREE(tree_file, model_ch)
 
     JACKKNIFE_ALIGNMENT(tree_file)
+
+    // Group replicates into chunks so each task builds several trees.
+    // Fewer tasks = far fewer work/ directories and files on disk.
+    def chunk = params.reps_per_task as int
+    def rep_chunks = (1..params.replicates).step(chunk).collect { s ->
+        tuple(s, Math.min(s + chunk - 1, params.replicates as int))
+    }
+
     jackknife_ch = JACKKNIFE_ALIGNMENT.out.files
         .flatten()
         .flatMap { fa ->
-            (1..params.replicates).collect { rep ->
-                tuple(fa, rep)
-            }
+            rep_chunks.collect { s, e -> tuple(fa, s, e) }
         }
 
     IQTREE_JACKKNIFE(jackknife_ch, model_ch)
-    jackknife_records = IQTREE_JACKKNIFE.out.trees
-    main_tree_value = MAIN_TREE.out.treefile.first()
 
-    jackknife_runs = jackknife_records.collect()
-        .flatMap { records ->
-            (1..params.replicates).collect { replicate_count ->
-                def replicate_treefiles = records
-                    .findAll { record -> record[0] <= replicate_count }
-                    .sort { a, b -> a[0] <=> b[0] }
-                    .collect { record -> record[1] }
-                tuple(replicate_count, replicate_treefiles)
-            }
-        }
-
-    JACKKNIFE_SUPPORT(jackknife_runs, main_tree_value)
-
-    support_trees = JACKKNIFE_SUPPORT.out.support_tree
-        .map { record -> record[1] }
+    jackknife_treefiles = IQTREE_JACKKNIFE.out.trees
+        .map { start, trees -> trees }
         .collect()
 
-    JACKKNIFE_CONVERGENCE(
-        support_trees,
+    // TANOS taxa-resiliency score on the main tree using all replicates.
+    TANOS_SCORE(jackknife_treefiles, MAIN_TREE.out.treefile)
+
+    // TANOS scores for every replicate count 1..N, plus a convergence summary.
+    TANOS_CONVERGENCE(
+        jackknife_treefiles,
+        MAIN_TREE.out.treefile,
         file("${projectDir}/analyze_jackknife_convergence.py")
     )
-    JACKKNIFE_CONVERGENCE.out.summary.view()
+    TANOS_CONVERGENCE.out.summary.view()
 }
