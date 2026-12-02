@@ -7,3 +7,6 @@ cluster_upload.sh
 .DS_Store
 .obsidian/
 scripts/
+*.tar
+run_nextflow.sh
+local_sif.config
