@@ -9,7 +9,7 @@
 # Install IQ-TREE and basic utilities
 FROM mambaorg/micromamba:latest
 
-RUN micromamba install -y -n base -c conda-forge -c bioconda iqtree matplotlib dendropy && \
+RUN micromamba install -y -n base -c conda-forge -c bioconda iqtree=3.1.4 matplotlib dendropy && \
     micromamba clean --all --yes
 
 ENV PATH=/opt/conda/bin:$PATH
@@ -24,4 +24,4 @@ COPY . /app
 # RUN chmod +x your_script.py
 
 # Default command - this will change and will probably depend on how we connect the steps in the pathway
-CMD ["iqtree", "-h"]
+CMD ["iqtree3", "-h"]

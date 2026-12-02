@@ -17,7 +17,7 @@ if __name__ == "__main__":
 
 	# extract header and sequence data from original file
 	with open(ifn, 'r') as ifd:
-		fields = re.sub(r"\s+", r"\t", ifd.readline().rstrip('\n')).split('\t')
+		fields = ifd.readline().split()
 		num_tax = int(fields[0])
 		num_pos = int(fields[1])
 
@@ -49,7 +49,7 @@ if __name__ == "__main__":
 	
 	# validate lengths
 	if len(headers) != num_tax or len(seqs) != num_tax:
-		raise MalformedPhyfile("Expected headers and seqs lists to be the same length.")
+		raise MalformedPhyFile("Expected headers and seqs lists to be the same length.")
 
 	# collapse seqs[i] lists into strings
 	for i in range(num_tax):

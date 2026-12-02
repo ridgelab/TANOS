@@ -19,7 +19,7 @@ process MODEL_TEST {
     OUTPUT_PFX='modelTest'
 
     # run iqtree
-    iqtree2 \
+    iqtree3 \
         -nt ${task.cpus} \
         -mem ${task.memory.toGiga()}G \
         -s "${input_aln}" \

@@ -20,7 +20,7 @@ process MAIN_TREE {
     OUTPUT_PFX='mainTree'
 
     # run iqtree
-    iqtree2 \
+    iqtree3 \
         -nt ${task.cpus} \
         -mem ${task.memory.toGiga()}G \
         -s "${input_aln}" \

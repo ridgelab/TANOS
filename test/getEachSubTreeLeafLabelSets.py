@@ -1,7 +1,7 @@
 
 import sys
 sys.path.append("../src")
-from tree import Tree
+from tanos.tree import Tree
 
 if __name__ == "__main__":
 	newickfn = "getEachSubTreeLeafLabelSets-in.nwk"

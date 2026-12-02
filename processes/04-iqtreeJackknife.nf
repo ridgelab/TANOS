@@ -31,7 +31,7 @@ process IQTREE_JACKKNIFE {
     for rep in \$(seq ${start} ${end}); do
         pfx="${fa.simpleName}-\${rep}"
 
-        iqtree2 \\
+        iqtree3 \\
             -nt ${task.cpus} \\
             -mem ${task.memory.toGiga()}G \\
             -s "${fa}" \\
